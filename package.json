@@ -4,12 +4,16 @@
   "description": "Blockchain-based coffee supply chain provenance system (CSE 540, Team 28)",
   "license": "MIT",
   "scripts": {
-    "compile": "hardhat compile"
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "test:gas": "REPORT_GAS=true hardhat test",
+    "sensor": "hardhat run scripts/simulate-sensor.js"
   },
   "dependencies": {
     "@openzeppelin/contracts": "^5.0.0"
   },
   "devDependencies": {
-    "hardhat": "^2.22.0"
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.30.0"
   }
 }

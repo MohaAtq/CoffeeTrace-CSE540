@@ -3,9 +3,10 @@
 **CSE 540: Engineering Blockchain Applications (Fall B 2026), Team 28**
 Abdullah Alshahrani · Maharshi Saragadam · Mohammed Saeed M Alghamdi · Varshini Muniswaran
 
-> **Status: Smart Contract Design Draft (Nov 1, 2026).** The contract structure, interfaces and
-> core logic are in place and compile. The web UI, IoT simulator script and automated tests are
-> planned for the next milestones (see [Plan](#Plan)).
+> **Status: Final (Dec 2026).** The contract is deployed on Polygon Amoy, the stakeholder and
+> customer web pages work end to end, and there are 37 automated tests.
+
+**Live contract (Polygon Amoy):** [`0x34E365615DD97DB3Ac295d0507466bc019762F75`](https://amoy.polygonscan.com/address/0x34E365615DD97DB3Ac295d0507466bc019762F75)
 
 ---
 
@@ -47,11 +48,18 @@ Harvested    Exported       Roasted       Sold
 │   └── interfaces/
 │       └── ICoffeeTrace.sol        # interface: data types, events, function signatures
 ├── docs/
-│   └── architecture.png            # system architecture (Fig. 1 of the proposal)
-├── frontend/                       # web UI (planned: HTML/JS + Ethers.js + MetaMask)
-├── scripts/                        # deploy + simulated IoT oracle scripts (planned)
-├── test/                           # automated tests (planned)
-├── hardhat.config.js               # optional Hardhat setup
+│   ├── architecture.png            # system architecture (Fig. 1 of the proposal)
+│   └── gas-report.md               # gas used by each function
+├── frontend/
+│   ├── index.html                  # stakeholder page (MetaMask)
+│   ├── batch.html                  # customer page (no wallet, opened from the QR code)
+│   ├── names.json                  # address -> name labels
+│   └── CoffeeTrace.abi.json        # ABI of the deployed contract
+├── scripts/
+│   └── simulate-sensor.js          # simulated IoT sensor (Oracle) on local Hardhat
+├── test/
+│   └── CoffeeTrace.test.js         # 37 Hardhat tests
+├── hardhat.config.js               # Hardhat setup (compile, tests, gas report)
 └── package.json
 ```
 
@@ -106,11 +114,13 @@ Harvested    Exported       Roasted       Sold
 |---|---|
 | [Solidity](https://docs.soliditylang.org) `^0.8.24` | Smart contract language |
 | [OpenZeppelin Contracts](https://docs.openzeppelin.com/contracts/5.x/) `5.x` | `ERC721`, `AccessControl` |
-| [Remix IDE](https://remix.ethereum.org) | Compile and deploy in the browser (main workflow) |
+| [Remix IDE](https://remix.ethereum.org) | Compile and deploy to Amoy in the browser |
 | [MetaMask](https://metamask.io) | One wallet per stakeholder |
 | Polygon **Amoy** testnet + free **POL** test tokens | Deployment network |
-| Hardhat *(optional)* | Local compile / tests |
-| IPFS *(planned)* | Certificate storage |
+| [Node.js](https://nodejs.org) 18+ and [Hardhat](https://hardhat.org) 2.x | Local compile, tests, gas report |
+| [Ethers.js](https://docs.ethers.org/v6/) v6 | Web pages talk to the contract (loaded from a CDN) |
+| VS Code **Live Server** extension | Serve the web pages locally |
+| [IPFS](https://ipfs.tech) via [Pinata](https://pinata.cloud) | Certificate storage |
 
 ---
 
@@ -118,11 +128,26 @@ Harvested    Exported       Roasted       Sold
 
 ### A. Set up MetaMask
 1. Install MetaMask and create **several accounts** (admin, farmer, exporter, roaster, retailer, certifier, oracle).
-2. Add the **Polygon Amoy** network (e.g. through ChainList) and get free **POL** from the Polygon faucet for the admin account.
+2. Add the **Polygon Amoy** network:
+
+| Setting | Value |
+|---|---|
+| Network name | Polygon Amoy |
+| RPC URL | `https://polygon-amoy-bor-rpc.publicnode.com` |
+| Chain ID | `80002` |
+| Currency symbol | `POL` |
+| Block explorer | `https://amoy.polygonscan.com` |
+
+3. Get free **POL** from a faucet and send a small amount (about 0.05 POL) to each stakeholder account.
+
+> **Important:** Amoy needs a priority fee (tip) of at least **25 gwei**. If a transaction fails
+> with *"gas tip cap ... minimum needed 25000000000"* (Remix may show a strange `indexOf` error
+> instead), open the network fee in MetaMask → **Advanced** → set **Priority fee = 30** and
+> **Max base fee = 60** gwei.
 
 ### B. Compile
 1. Open [Remix](https://remix.ethereum.org) and create `CoffeeTrace.sol` and `interfaces/ICoffeeTrace.sol` with the code from `contracts/`.
-2. In **Solidity Compiler**, select version **0.8.24 or newer**. Under *Advanced Configurations*, make sure the **EVM version is `cancun`** (or later). OpenZeppelin 5.x requires this.
+2. In **Solidity Compiler**, select version **0.8.24 or newer**. Under *Advanced Configurations*, make sure the **EVM version is `cancun`** (or later). OpenZeppelin 5.x requires this. Also turn on the **optimizer (200 runs)**, which cut the deploy cost from about 4.3M to 2.5M gas.
 3. Click **Compile CoffeeTrace.sol**. Remix downloads the OpenZeppelin imports automatically.
 
 > For a quick test without MetaMask, choose **Remix VM (Cancun)** as the environment instead.
@@ -130,6 +155,9 @@ Harvested    Exported       Roasted       Sold
 ### C. Deploy
 1. In **Deploy & Run Transactions**, set the environment to **Injected Provider – MetaMask** (Amoy).
 2. Select `CoffeeTrace` and click **Deploy**. The deploying account becomes the admin.
+3. To use our existing contract instead, open `CoffeeTrace.sol` in the editor, then in
+   *Deployed Contracts* click **+ Add Contract** (older Remix: **At Address**) and paste
+   `0x34E365615DD97DB3Ac295d0507466bc019762F75`.
 
 ### D. Example workflow
 ```text
@@ -160,21 +188,69 @@ getBatch(1) · getCustodyHistory(1) · getConditionReadings(1)
 
 
 ---
-## Plan
 
-**Interim Demo (Nov 15)**
-- Deploy the contract on Polygon Amoy
-- Make a simple web page (Ethers.js + MetaMask) to register and transfer batches
-- Show one full flow: farmer -> exporter -> roaster -> retailer
+## 6. Running the Tests
 
-**Final Project (Dec 4)**
-- Add a customer page to check a batch by ID or QR code
-- Upload certificates to IPFS
-- Write a script for the fake sensor
-- Add tests and check gas costs
+```bash
+git clone https://github.com/MohaAtq/CoffeeTrace-CSE540.git
+cd CoffeeTrace-CSE540
+npm install
+npx hardhat test          # 37 tests, all should pass
+npm run test:gas          # same tests + gas table (see docs/gas-report.md)
+npm run sensor            # simulated IoT sensor on a local Hardhat network
+```
+
+The tests cover the full flow (farmer -> customer) and the failure cases: wrong role, skipping a
+status, bad input, certifying twice, readings after Sold, and blocked direct ERC-721 transfers.
+See [`test/README.md`](test/README.md).
+
 ---
 
-## 7. References
+## 7. Running the Web Pages
+
+1. Open the repo folder in VS Code and install the **Live Server** extension.
+2. Right-click `frontend/index.html` → **Open with Live Server**
+   (`http://127.0.0.1:5500/frontend/index.html`). Use the browser where MetaMask is installed.
+3. **Stakeholder page (`index.html`)**: click *Connect MetaMask*, switch MetaMask to the account you want
+   (farmer, exporter, ...). The page shows your role and lets you register, transfer and update
+   the status of batches, and shows a QR code for each batch. The admin account can also grant roles here.
+4. **Customer page (`batch.html`)**: no wallet needed. Enter a batch ID or scan the QR code to
+   see the origin and map, status, custody history, sensor readings and the certificate link.
+
+---
+
+## 8. Certificates on IPFS
+
+The certificate PDF is stored on IPFS (uploaded with Pinata), and only its CID is saved on-chain
+with `certifyBatch`. If anyone changes the file, its CID changes, so it no longer matches the
+one on-chain.
+
+| Batch | Certificate | CID |
+|---|---|---|
+| TODO | Sample fair-trade certificate | `TODO-paste-CID` |
+
+The customer page opens it through `https://ipfs.io/ipfs/<CID>`.
+
+---
+
+## 9. Gas Costs
+
+Measured with `npm run test:gas` (optimizer on, 200 runs). Full table in
+[`docs/gas-report.md`](docs/gas-report.md).
+
+| Action | Avg gas |
+|---|---|
+| Deploy contract | 2,498,159 |
+| `registerBatch` | 285,911 |
+| `transferBatch` | 90,690 |
+| `updateStatus` | 44,028 |
+| `certifyBatch` | 115,365 |
+| `recordCondition` | 115,977 |
+| `grantRole` | 51,490 |
+
+---
+
+## 10. References
 
 1. W. Entriken, D. Shirley, J. Evans, N. Sachs, *ERC-721: Non-Fungible Token Standard*, EIP-721, 2018.
 2. OpenZeppelin Contracts 5.x documentation: ERC721 and AccessControl.
