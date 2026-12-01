@@ -19,8 +19,8 @@ import "./interfaces/ICoffeeTrace.sol";
  *  - Each batch stores the farm's GPS coordinates (needed for EU Deforestation Regulation).
  *  - Every action emits an event, giving a permanent and public history.
  *
- * DRAFT (Smart Contract Design milestone): structure, interfaces and core logic are in
- * place. Planned next steps are marked with "TODO".
+* Deployed on Polygon Amoy at 0x34E365615DD97DB3Ac295d0507466bc019762F75.
+ * Tests: test/CoffeeTrace.test.js (37 tests).
  */
 contract CoffeeTrace is ERC721, AccessControl, ICoffeeTrace {
     // ---------------------------------------------------------------------
@@ -192,7 +192,7 @@ contract CoffeeTrace is ERC721, AccessControl, ICoffeeTrace {
         _batches[batchId].certificateCID = certificateCID;
 
         emit BatchCertified(batchId, msg.sender, certificateCID);
-        // TODO (stretch): allow a certifier to revoke a certificate.
+        // Future work: allow a certifier to revoke a certificate.
     }
 
     // ---------------------------------------------------------------------
