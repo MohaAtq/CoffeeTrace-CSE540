@@ -228,6 +228,7 @@ one on-chain.
 | Batch | Certificate | CID |
 |---|---|---|
 | 2 | Sample fair-trade certificate | `bafkreiekoperkg7227iaxc2m3w5a5z6cyr3ay5ujoookgb5emxpbnrpygm` |
+
 The customer page opens it through `https://gateway.pinata.cloud/ipfs/<CID>`.
 
 ---

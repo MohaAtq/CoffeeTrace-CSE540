@@ -214,7 +214,7 @@ contract CoffeeTrace is ERC721, AccessControl, ICoffeeTrace {
         );
 
         emit ConditionRecorded(batchId, temperatureX10, humidityX10, block.timestamp);
-        // TODO (stretch): flag readings outside a safe range (e.g. humidity > 70%).
+    // Future work: flag readings outside a safe range (e.g. humidity > 70%).
     }
 
     // ---------------------------------------------------------------------
